@@ -1,0 +1,19 @@
+# 本地依赖包
+node_modules/
+
+# 环境变量
+.env
+.env.*
+!.env.example
+
+# 构建产物
+dist/
+build/
+
+# 日志与缓存
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+.DS_Store
