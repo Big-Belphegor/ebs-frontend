@@ -11,15 +11,18 @@
       </template>
       <el-table :data="list" stripe>
         <el-table-column prop="quote_no" label="报价单号" />
-        <el-table-column prop="notice_id" label="来源清单ID" />
-        <el-table-column prop="project_id" label="项目ID" />
-        <el-table-column prop="customer_id" label="甲方ID" />
+        <el-table-column prop="notice_no" label="清单号" />
+        <el-table-column prop="project_name" label="项目名称" />
+        <el-table-column prop="customer_name" label="甲方名称" />
         <el-table-column prop="total_amount" label="报价总额" />
-        <el-table-column prop="status" label="状态" />
-        <el-table-column label="操作" width="200">
+        <el-table-column prop="status" label="状态">
+          <template #default="{ row }">{{ statusText(row.status) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="260">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">明细</el-button>
             <el-button size="small" type="success" v-if="row.status==='draft'" @click="confirm(row)">确认</el-button>
+            <el-button size="small" type="warning" v-if="row.status==='draft'" @click="withdraw(row)">撤回报价</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -32,9 +35,9 @@
         <el-table-column prop="qty" label="数量" />
         <el-table-column prop="unit_price" label="单价" />
         <el-table-column prop="amount" label="金额" />
-        <el-table-column label="操作" width="100"><template #default="{row}"><el-button size="small" type="danger" @click="removeItem(row)">删</el-button></template></el-table-column>
+        <el-table-column label="操作" width="100"><template #default="{row}"><el-button size="small" type="danger" v-if="current && current.status==='draft'" @click="removeItem(row)">删</el-button></template></el-table-column>
       </el-table>
-      <div style="margin-top:15px;border-top:1px solid #eee;padding-top:15px">
+      <div v-if="current && current.status==='draft'" style="margin-top:15px;border-top:1px solid #eee;padding-top:15px">
         <h4>新增费用项（支持自定义扩展类型）</h4>
         <el-form :inline="true" :model="newItem">
           <el-form-item label="类型"><el-input v-model="newItem.item_type" placeholder="如 storage_fee" /></el-form-item>
@@ -53,6 +56,8 @@ import api from '../api'
 const list = ref([]), notices = ref([]), noticeId = ref(null)
 const detailDialog = ref(false), items = ref([]), current = ref(null)
 const newItem = ref({ item_type:'', description:'', qty:1, unit_price:0 })
+const statusMap = { draft:'待确认', confirmed:'已报交', withdrawn:'撤回报价' }
+const statusText = (s) => statusMap[s] || s
 const load = async () => { const r = await api.get('/quotations'); list.value = r.data || [] }
 const generate = async () => {
   if (!noticeId.value) return
@@ -61,6 +66,7 @@ const generate = async () => {
 }
 const view = async (row) => { const r = await api.get(`/quotations/${row.id}`); items.value = r.data.items || []; current.value = row; detailDialog.value = true }
 const confirm = async (row) => { await api.post(`/quotations/${row.id}/confirm`); load() }
+const withdraw = async (row) => { await api.post(`/quotations/${row.id}/withdraw`); load() }
 const addItem = async () => { await api.post(`/quotations/${current.value.id}/items`, newItem.value); view(current.value); load() }
 const removeItem = async (row) => { await api.delete(`/quotations/${current.value.id}/items/${row.id}`); view(current.value); load() }
 onMounted(async () => { const r = await api.get('/inbound/notices'); notices.value = r.data || []; load() })
