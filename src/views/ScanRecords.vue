@@ -40,7 +40,7 @@ const load = async () => { const r = await api.get('/scan/records', { params: st
 const openResolve = (row) => { current.value=row; form.value={ customer_material_id:null, internal_material_id:null, project_id:null, coefficient:1 }; resolveDialog.value=true }
 const submitResolve = async () => { await api.post(`/scan/records/${current.value.id}/resolve`, form.value); resolveDialog.value=false; load() }
 onMounted(async () => {
-  const [c,i,p] = await Promise.all([api.get('/materials/customer'), api.get('/materials/internal'), api.get('/basic/projects')])
+  const [c,i,p] = await Promise.all([api.get('/materials/customer'), api.get('/materials/internal'), api.get('/basic/projects', { params: { status: 1 } })])
   cms.value=c.data||[]; ims.value=i.data||[]; projects.value=p.data||[]; load()
 })
 </script>

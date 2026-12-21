@@ -37,5 +37,5 @@ const list = ref([]), projects = ref([]), dialog = ref(false), form = ref({})
 const load = async () => { const r = await api.get('/auth/users'); list.value = r.data || [] }
 const openDialog = () => { form.value = { role:'viewer', project_ids:[] }; dialog.value=true }
 const save = async () => { await api.post('/auth/users', form.value); dialog.value=false; load() }
-onMounted(async () => { const r = await api.get('/basic/projects'); projects.value=r.data||[]; load() })
+onMounted(async () => { const r = await api.get('/basic/projects', { params: { status: 1 } }); projects.value=r.data||[]; load() })
 </script>

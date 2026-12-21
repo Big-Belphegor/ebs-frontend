@@ -96,7 +96,7 @@ const submitReceive = async () => {
 const openCreate = () => { createForm.value = { project_id:null, customer_id:null, items:[] }; createDialog.value = true }
 const submitCreate = async () => { await api.post('/inbound/notices', createForm.value); createDialog.value=false; load() }
 onMounted(async () => {
-  const [p,c,m] = await Promise.all([api.get('/basic/projects'), api.get('/basic/customers'), api.get('/materials/customer')])
+  const [p,c,m] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } }), api.get('/basic/customers'), api.get('/materials/customer')])
   projects.value=p.data||[]; customers.value=c.data||[]; cms.value=m.data||[]; load()
 })
 </script>

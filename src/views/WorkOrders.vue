@@ -89,7 +89,7 @@ const submitLoss = async () => { await api.post(`/processing/work-orders/${curre
 const openFinish = (row) => { current.value=row; finishForm.value={ output_qty:Number(row.qty) }; finishDialog.value=true }
 const submitFinish = async () => { await api.post(`/processing/work-orders/${current.value.id}/finish`, finishForm.value); finishDialog.value=false; load() }
 onMounted(async () => {
-  const [p,i,r,b] = await Promise.all([api.get('/basic/projects'), api.get('/materials/internal'), api.get('/materials/routes'), api.get('/inbound/batches')])
+  const [p,i,r,b] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } }), api.get('/materials/internal'), api.get('/materials/routes'), api.get('/inbound/batches')])
   projects.value=p.data||[]; ims.value=i.data||[]; routes.value=r.data||[]; batches.value=b.data||[]; load()
 })
 </script>

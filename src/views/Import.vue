@@ -47,7 +47,7 @@ const submit = async () => {
   } finally { loading.value = false }
 }
 onMounted(async () => {
-  const [t,p,c] = await Promise.all([api.get('/templates'), api.get('/basic/projects'), api.get('/basic/customers')])
+  const [t,p,c] = await Promise.all([api.get('/templates'), api.get('/basic/projects', { params: { status: 1 } }), api.get('/basic/customers')])
   templates.value=t.data||[]; projects.value=p.data||[]; customers.value=c.data||[]
   loadRecords()
 })

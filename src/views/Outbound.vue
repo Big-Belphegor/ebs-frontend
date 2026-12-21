@@ -62,7 +62,7 @@ const view = async (row) => { const r = await api.get(`/outbound/orders/${row.id
 const check = async (row) => { await api.post(`/outbound/orders/${row.id}/check`); load() }
 const ship = async (row) => { await api.post(`/outbound/orders/${row.id}/ship`); load() }
 onMounted(async () => {
-  const [p,c,i] = await Promise.all([api.get('/basic/projects'), api.get('/basic/customers'), api.get('/materials/internal')])
+  const [p,c,i] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } }), api.get('/basic/customers'), api.get('/materials/internal')])
   projects.value=p.data||[]; customers.value=c.data||[]; ims.value=i.data||[]; load()
 })
 </script>
