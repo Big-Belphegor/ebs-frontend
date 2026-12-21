@@ -22,9 +22,11 @@ const login = async () => {
   loading.value = true
   try {
     const res = await api.post('/auth/login', form.value)
-    localStorage.setItem('ebs_token', res.data.access_token)
-    localStorage.setItem('ebs_user', JSON.stringify(res.data.user))
-    router.push('/')
+    localStorage.setItem('ebs_token', res.access_token)
+    localStorage.setItem('ebs_user', JSON.stringify(res.user))
+    router.replace('/dashboard')
+  } catch {
+    // 拦截器已提示错误，保持在当前登录页
   } finally { loading.value = false }
 }
 </script>
