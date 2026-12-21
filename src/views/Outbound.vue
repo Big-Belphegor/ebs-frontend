@@ -8,8 +8,12 @@
       </template>
       <el-table :data="list" stripe>
         <el-table-column prop="outbound_no" label="出库单号" />
-        <el-table-column prop="project_id" label="项目ID" />
-        <el-table-column prop="customer_id" label="甲方ID" />
+        <el-table-column prop="project_id" label="项目名称">
+          <template #default="{ row }">{{ projectName(row.project_id) }}</template>
+        </el-table-column>
+        <el-table-column prop="customer_id" label="甲方名称">
+          <template #default="{ row }">{{ customerName(row.customer_id) }}</template>
+        </el-table-column>
         <el-table-column prop="type" label="类型"><template #default="{row}">{{ row.type==='full'?'全量':'分批' }}</template></el-table-column>
         <el-table-column prop="status" label="状态" />
         <el-table-column label="操作" width="240">
@@ -53,6 +57,8 @@
 import { ref, onMounted } from 'vue'
 import api from '../api'
 const list = ref([]), projects = ref([]), customers = ref([]), ims = ref([])
+const projectName = (id) => projects.value.find(p => p.id === id)?.name || (id ? `#${id}` : '—')
+const customerName = (id) => customers.value.find(c => c.id === id)?.name || (id ? `#${id}` : '—')
 const createDialog = ref(false), form = ref({ items:[] })
 const detailDialog = ref(false), details = ref([])
 const load = async () => { const r = await api.get('/outbound/orders'); list.value = r.data || [] }

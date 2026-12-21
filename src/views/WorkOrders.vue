@@ -8,7 +8,9 @@
       </template>
       <el-table :data="list" stripe>
         <el-table-column prop="order_no" label="工单号" />
-        <el-table-column prop="internal_material_id" label="内部物料ID" />
+        <el-table-column prop="internal_material_id" label="内部物料名称">
+          <template #default="{ row }">{{ internalMaterialName(row.internal_material_id) }}</template>
+        </el-table-column>
         <el-table-column prop="qty" label="投入" />
         <el-table-column prop="output_qty" label="产出" />
         <el-table-column prop="status" label="状态" />
@@ -76,6 +78,7 @@
 import { ref, onMounted } from 'vue'
 import api from '../api'
 const list = ref([]), projects = ref([]), ims = ref([]), routes = ref([]), batches = ref([])
+const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const createDialog = ref(false), form = ref({ source_batch_ids:[] })
 const detailDialog = ref(false), detail = ref({}), stepForm = ref({}), lossForm = ref({}), current = ref(null)
 const finishDialog = ref(false), finishForm = ref({})

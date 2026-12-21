@@ -7,8 +7,12 @@
         </div>
       </template>
       <el-table :data="list" stripe>
-        <el-table-column prop="customer_material_id" label="客户物料ID" />
-        <el-table-column prop="internal_material_id" label="内部物料ID" />
+        <el-table-column prop="customer_material_id" label="客户物料名称">
+          <template #default="{ row }">{{ customerMaterialName(row.customer_material_id) }}</template>
+        </el-table-column>
+        <el-table-column prop="internal_material_id" label="内部物料名称">
+          <template #default="{ row }">{{ internalMaterialName(row.internal_material_id) }}</template>
+        </el-table-column>
         <el-table-column prop="coefficient" label="换算系数" />
         <el-table-column prop="mapping_type" label="映射类型" />
         <el-table-column prop="group_key" label="分组键(多对一)" />
@@ -33,6 +37,8 @@
 import { ref, onMounted } from 'vue'
 import api from '../api'
 const list = ref([]), cms = ref([]), ims = ref([]), dialog = ref(false), form = ref({})
+const customerMaterialName = (id) => cms.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
+const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const load = async () => { const r = await api.get('/materials/mappings'); list.value = r.data || [] }
 const openDialog = () => { form.value = { mapping_type:'one2one', coefficient:1 }; dialog.value = true }
 const save = async () => { await api.post('/materials/mappings', form.value); dialog.value=false; load() }

@@ -14,8 +14,12 @@
       </template>
       <el-table :data="list" stripe>
         <el-table-column prop="notice_no" label="清单号" />
-        <el-table-column prop="project_id" label="项目ID" />
-        <el-table-column prop="customer_id" label="甲方ID" />
+        <el-table-column prop="project_id" label="项目名称">
+          <template #default="{ row }">{{ projectName(row.project_id) }}</template>
+        </el-table-column>
+        <el-table-column prop="customer_id" label="甲方名称">
+          <template #default="{ row }">{{ customerName(row.customer_id) }}</template>
+        </el-table-column>
         <el-table-column prop="expected_date" label="预计到货" />
         <el-table-column prop="status" label="状态" />
         <el-table-column label="操作" width="200">
@@ -76,6 +80,8 @@ import api from '../api'
 const list = ref([]), statusFilter = ref(null), detailDialog = ref(false), detailItems = ref([])
 const receiveDialog = ref(false), receiveItems = ref([]), receiveForm = ref({}), currentNotice = ref(null)
 const createDialog = ref(false), createForm = ref({items:[]}), projects = ref([]), customers = ref([]), cms = ref([])
+const projectName = (id) => projects.value.find(p => p.id === id)?.name || (id ? `#${id}` : '—')
+const customerName = (id) => customers.value.find(c => c.id === id)?.name || (id ? `#${id}` : '—')
 const load = async () => {
   const params = statusFilter.value ? { status: statusFilter.value } : {}
   const r = await api.get('/inbound/notices', { params }); list.value = r.data || []

@@ -12,8 +12,12 @@
       </template>
       <el-table :data="list" stripe>
         <el-table-column prop="batch_id" label="批次ID" />
-        <el-table-column prop="internal_material_id" label="内部物料ID" />
-        <el-table-column prop="location_id" label="库位ID" />
+        <el-table-column prop="internal_material_id" label="内部物料名称">
+          <template #default="{ row }">{{ internalMaterialName(row.internal_material_id) }}</template>
+        </el-table-column>
+        <el-table-column prop="location_id" label="库位名称">
+          <template #default="{ row }">{{ locationName(row.location_id) }}</template>
+        </el-table-column>
         <el-table-column prop="qty" label="在库数量" />
         <el-table-column prop="available_qty" label="可用数量" />
         <el-table-column prop="locked_qty" label="锁定数量" />
@@ -68,7 +72,9 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '../api'
-const list = ref([]), projects = ref([]), locations = ref([]), filter = ref({})
+const list = ref([]), projects = ref([]), locations = ref([]), ims = ref([]), filter = ref({})
+const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
+const locationName = (id) => locations.value.find(l => l.id === id)?.code || (id ? `#${id}` : '—')
 const shelveDialog = ref(false), shelveForm = ref({}), current = ref(null)
 const moveDialog = ref(false), moveForm = ref({})
 const locDialog = ref(false), locEditDialog = ref(false), locForm = ref({}), locEditId = ref(null)
@@ -82,5 +88,5 @@ const openLocations = () => { locDialog.value = true; loadLocs() }
 const addLoc = () => { locEditId.value=null; locForm.value={}; locEditDialog.value=true }
 const editLoc = (row) => { locEditId.value=row.id; locForm.value={...row}; locEditDialog.value=true }
 const saveLoc = async () => { await api.post('/inventory/locations', locForm.value); locEditDialog.value=false; loadLocs() }
-onMounted(async () => { const r = await api.get('/basic/projects'); projects.value=r.data||[]; load(); loadLocs() })
+onMounted(async () => { const [p,i] = await Promise.all([api.get('/basic/projects'), api.get('/materials/internal')]); projects.value=p.data||[]; ims.value=i.data||[]; load(); loadLocs() })
 </script>
