@@ -29,7 +29,7 @@ onMounted(async () => {
       notices: (n.data || []).length,
       scan: (s.data || []).length,
       quotes: (q.data || []).filter(x => x.status === 'draft').length,
-      orders: (o.data || []).filter(x => x.status !== 'shipped').length,
+      orders: (o.data || []).filter(x => x.status !== 'shipped' && x.status !== 'withdrawn').length,
     }
   } catch (e) {}
 })
