@@ -1,0 +1,67 @@
+<template>
+  <div>
+    <el-card>
+      <template #header>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span>报价管理</span>
+          <el-select v-model="noticeId" placeholder="选择待接收清单生成报价" style="width:320px" @change="generate">
+            <el-option v-for="n in notices" :key="n.id" :label="n.notice_no+' (项目'+n.project_id+')'" :value="n.id" />
+          </el-select>
+        </div>
+      </template>
+      <el-table :data="list" stripe>
+        <el-table-column prop="quote_no" label="报价单号" />
+        <el-table-column prop="notice_id" label="来源清单ID" />
+        <el-table-column prop="project_id" label="项目ID" />
+        <el-table-column prop="customer_id" label="甲方ID" />
+        <el-table-column prop="total_amount" label="报价总额" />
+        <el-table-column prop="status" label="状态" />
+        <el-table-column label="操作" width="200">
+          <template #default="{ row }">
+            <el-button size="small" @click="view(row)">明细</el-button>
+            <el-button size="small" type="success" v-if="row.status==='draft'" @click="confirm(row)">确认</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-dialog v-model="detailDialog" title="报价单明细" width="900px">
+      <el-table :data="items" stripe>
+        <el-table-column prop="item_type" label="费用类型" />
+        <el-table-column prop="description" label="描述" />
+        <el-table-column prop="qty" label="数量" />
+        <el-table-column prop="unit_price" label="单价" />
+        <el-table-column prop="amount" label="金额" />
+        <el-table-column label="操作" width="100"><template #default="{row}"><el-button size="small" type="danger" @click="removeItem(row)">删</el-button></template></el-table-column>
+      </el-table>
+      <div style="margin-top:15px;border-top:1px solid #eee;padding-top:15px">
+        <h4>新增费用项（支持自定义扩展类型）</h4>
+        <el-form :inline="true" :model="newItem">
+          <el-form-item label="类型"><el-input v-model="newItem.item_type" placeholder="如 storage_fee" /></el-form-item>
+          <el-form-item label="描述"><el-input v-model="newItem.description" /></el-form-item>
+          <el-form-item label="数量"><el-input-number v-model="newItem.qty" :min="0" :precision="3" /></el-form-item>
+          <el-form-item label="单价"><el-input-number v-model="newItem.unit_price" :min="0" :precision="2" /></el-form-item>
+          <el-form-item><el-button type="primary" @click="addItem">添加</el-button></el-form-item>
+        </el-form>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+<script setup>
+import { ref, onMounted } from 'vue'
+import api from '../api'
+const list = ref([]), notices = ref([]), noticeId = ref(null)
+const detailDialog = ref(false), items = ref([]), current = ref(null)
+const newItem = ref({ item_type:'', description:'', qty:1, unit_price:0 })
+const load = async () => { const r = await api.get('/quotations'); list.value = r.data || [] }
+const generate = async () => {
+  if (!noticeId.value) return
+  await api.post(`/quotations/from-notice/${noticeId.value}`)
+  noticeId.value = null; load()
+}
+const view = async (row) => { const r = await api.get(`/quotations/${row.id}`); items.value = r.data.items || []; current.value = row; detailDialog.value = true }
+const confirm = async (row) => { await api.post(`/quotations/${row.id}/confirm`); load() }
+const addItem = async () => { await api.post(`/quotations/${current.value.id}/items`, newItem.value); view(current.value); load() }
+const removeItem = async (row) => { await api.delete(`/quotations/${current.value.id}/items/${row.id}`); view(current.value); load() }
+onMounted(async () => { const r = await api.get('/inbound/notices'); notices.value = r.data || []; load() })
+</script>
