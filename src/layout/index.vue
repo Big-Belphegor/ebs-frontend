@@ -41,7 +41,7 @@
         </div>
       </el-header>
       <el-main style="background:#f0f2f5;padding:20px">
-        <router-view />
+        <router-view :key="$route.fullPath" />
       </el-main>
     </el-container>
   </el-container>

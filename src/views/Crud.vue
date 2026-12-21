@@ -27,6 +27,7 @@
         </el-table-column>
       </el-table>
     </el-card>
+
     <el-dialog v-model="dialog" :title="editId ? '编辑' + title : '新增' + title" width="500px">
       <el-form :model="form" label-width="90px">
         <el-form-item v-for="c in columns" :key="c.prop" :label="c.label">
@@ -37,7 +38,7 @@
           <el-select v-else-if="c.prop==='customer_id'" v-model="form.customer_id" clearable filterable placeholder="请选择甲方" style="width:100%">
             <el-option v-for="cu in customers" :key="cu.id" :label="cu.name" :value="cu.id" />
           </el-select>
-          <el-select v-else-if="c.prop==='project_ids'" v-model="form.project_ids" multiple filterable collapse-tags placeholder="请选择项目（可多选）" style="width:100%">
+          <el-select v-else-if="c.prop==='project_ids'" v-model="form.project_ids" multiple disabled placeholder="由项目管理侧关联（只读）" style="width:100%">
             <el-option v-for="p in activeProjects" :key="p.id" :label="p.name" :value="p.id" />
           </el-select>
           <el-input v-else v-model="form[c.prop]" />
@@ -46,6 +47,17 @@
       <template #footer>
         <el-button @click="dialog=false">取消</el-button>
         <el-button type="primary" @click="save">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="deleteDialog" title="删除甲方确认" width="460px">
+      <p style="margin:0 0 12px;color:#606266;line-height:1.6">
+        甲方「<b>{{ pendingDelete?.name }}</b>」存在关联项目，删除将同时删除所有关联项目。请输入甲方名称以确认此项危险操作。
+      </p>
+      <el-input v-model="deleteConfirmName" placeholder="请输入甲方名称" @keyup.enter="confirmDelete" />
+      <template #footer>
+        <el-button @click="deleteDialog=false">取消</el-button>
+        <el-button type="danger" @click="confirmDelete">确认删除</el-button>
       </template>
     </el-dialog>
   </div>
@@ -88,6 +100,9 @@ const editId = ref(null)
 const form = ref({})
 const allProjects = ref([])
 const customers = ref([])
+const deleteDialog = ref(false)
+const pendingDelete = ref(null)
+const deleteConfirmName = ref('')
 
 // 关联下拉只展示在线项目；项目列表本身仍展示下线项目
 const activeProjects = computed(() => allProjects.value.filter(p => p.status === 1))
@@ -123,8 +138,6 @@ const save = async () => {
   if (resource.value === 'projects') {
     data.status = (data.status === undefined || data.status === null || data.status === '') ? 1 : Number(data.status)
     if (!data.customer_id) data.customer_id = null
-  } else {
-    data.project_ids = Array.isArray(data.project_ids) ? data.project_ids.map(Number) : []
   }
   if (editId.value) await api.put(`${cfg.value.path}/${editId.value}`, data)
   else await api.post(cfg.value.path, data)
@@ -132,6 +145,30 @@ const save = async () => {
   await loadRefs()
   await load()
 }
-const remove = async (row) => { await api.delete(`${cfg.value.path}/${row.id}`); await loadRefs(); await load() }
+const remove = async (row) => {
+  try {
+    await api.delete(`${cfg.value.path}/${row.id}`)
+    await loadRefs(); await load()
+  } catch (e) {
+    // 409：甲方存在关联项目，需要输入名称二次确认
+    if (e?.response?.status === 409) {
+      pendingDelete.value = row
+      deleteConfirmName.value = ''
+      deleteDialog.value = true
+    }
+  }
+}
+const confirmDelete = async () => {
+  try {
+    await api.delete(`${cfg.value.path}/${pendingDelete.value.id}`, {
+      params: { confirm_name: deleteConfirmName.value },
+    })
+    deleteDialog.value = false
+    pendingDelete.value = null
+    await loadRefs(); await load()
+  } catch (e) {
+    // 名称不匹配等错误由 api 拦截器提示，保持弹窗打开供重试
+  }
+}
 onMounted(async () => { await loadRefs(); await load() })
 </script>
