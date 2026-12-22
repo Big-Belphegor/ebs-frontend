@@ -13,7 +13,6 @@ const routes = [
       { path: 'internal-materials', name: 'InternalMaterials', component: () => import('../views/InternalMaterials.vue'), meta: { title: '内部物料' } },
       { path: 'mappings', name: 'Mappings', component: () => import('../views/Mappings.vue'), meta: { title: '映射配置' } },
       { path: 'routes', name: 'Routes', component: () => import('../views/Routes.vue'), meta: { title: '工艺路线' } },
-      { path: 'templates', name: 'Templates', component: () => import('../views/Templates.vue'), meta: { title: 'Excel模板配置' } },
       { path: 'import', name: 'Import', component: () => import('../views/Import.vue'), meta: { title: '待接收清单导入' } },
       { path: 'notices', name: 'Notices', component: () => import('../views/Notices.vue'), meta: { title: '待接收清单' } },
       { path: 'inventory', name: 'Inventory', component: () => import('../views/Inventory.vue'), meta: { title: '库存与库位' } },

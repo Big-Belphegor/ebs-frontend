@@ -3,27 +3,26 @@
     <el-card>
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span>库存列表</span>
+          <span>库存列表（一盘一行）</span>
           <div>
             <el-select v-model="filter.project_id" placeholder="项目" clearable style="width:150px;margin-right:8px" @change="load"><el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" /></el-select>
+            <el-input v-model="filter.spool_no" placeholder="生产批号" clearable style="width:160px;margin-right:8px" @change="load" />
             <el-button size="small" @click="openLocations">库位管理</el-button>
           </div>
         </div>
       </template>
       <el-table :data="list" stripe>
-        <el-table-column prop="batch_id" label="批次ID" />
-        <el-table-column prop="internal_material_id" label="内部物料名称">
-          <template #default="{ row }">{{ internalMaterialName(row.internal_material_id) }}</template>
+        <el-table-column prop="spool_no" label="生产批号（盘）" width="180" />
+        <el-table-column prop="internal_material_name" label="内部物料" show-overflow-tooltip />
+        <el-table-column prop="initial_length" label="到货长度(m)" width="120" />
+        <el-table-column prop="current_length" label="当前长度(m)" width="120" />
+        <el-table-column prop="available_qty" label="可用(m)" width="100" />
+        <el-table-column prop="locked_qty" label="锁定(m)" width="100" />
+        <el-table-column prop="location_code" label="库位" width="120" />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }"><el-tag size="small" :type="row.spool_status === 'processing' ? 'warning' : 'success'">{{ statusText(row.spool_status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="location_id" label="库位名称">
-          <template #default="{ row }">{{ locationName(row.location_id) }}</template>
-        </el-table-column>
-        <el-table-column prop="qty" label="在库数量" />
-        <el-table-column prop="available_qty" label="可用数量" />
-        <el-table-column prop="locked_qty" label="锁定数量" />
-        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
-        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
-        <el-table-column label="操作" width="180">
+        <el-table-column label="操作" width="160">
           <template #default="{ row }">
             <el-button size="small" @click="openShelve(row)">上架</el-button>
             <el-button size="small" @click="openMove(row)">移库</el-button>
@@ -32,18 +31,22 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="shelveDialog" title="上架" width="450px">
+    <el-dialog v-model="shelveDialog" title="整盘上架" width="450px">
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom:12px">
+        盘 {{ current?.spool_no }} 整盘移动到目标库位，不支持按数量拆分。
+      </el-alert>
       <el-form :model="shelveForm" label-width="90px">
         <el-form-item label="目标库位"><el-select v-model="shelveForm.location_id"><el-option v-for="l in locations" :key="l.id" :label="l.code" :value="l.id" /></el-select></el-form-item>
-        <el-form-item label="数量"><el-input-number v-model="shelveForm.qty" :min="0" :precision="3" /></el-form-item>
       </el-form>
       <template #footer><el-button @click="shelveDialog=false">取消</el-button><el-button type="primary" @click="submitShelve">确定</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="moveDialog" title="移库" width="450px">
+    <el-dialog v-model="moveDialog" title="整盘移库" width="450px">
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom:12px">
+        盘 {{ current?.spool_no }} 当前位于 {{ current?.location_code }}。
+      </el-alert>
       <el-form :model="moveForm" label-width="90px">
         <el-form-item label="目标库位"><el-select v-model="moveForm.to_location_id"><el-option v-for="l in locations" :key="l.id" :label="l.code" :value="l.id" /></el-select></el-form-item>
-        <el-form-item label="数量"><el-input-number v-model="moveForm.qty" :min="0" :precision="3" /></el-form-item>
       </el-form>
       <template #footer><el-button @click="moveDialog=false">取消</el-button><el-button type="primary" @click="submitMove">确定</el-button></template>
     </el-dialog>
@@ -73,22 +76,22 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api, { fmtTime } from '../api'
-const list = ref([]), projects = ref([]), locations = ref([]), ims = ref([]), filter = ref({})
-const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
-const locationName = (id) => locations.value.find(l => l.id === id)?.code || (id ? `#${id}` : '—')
+import api from '../api'
+const list = ref([]), projects = ref([]), locations = ref([]), filter = ref({})
+const statusMap = { stored: '在库', processing: '加工中', shipped: '已出库' }
+const statusText = (s) => statusMap[s] || s || '—'
 const shelveDialog = ref(false), shelveForm = ref({}), current = ref(null)
 const moveDialog = ref(false), moveForm = ref({})
 const locDialog = ref(false), locEditDialog = ref(false), locForm = ref({}), locEditId = ref(null)
 const load = async () => { const r = await api.get('/inventory', { params: filter.value }); list.value = r.data || [] }
 const loadLocs = async () => { const r = await api.get('/inventory/locations'); locations.value = r.data || [] }
-const openShelve = (row) => { current.value = row; shelveForm.value = { qty: Number(row.available_qty) }; shelveDialog.value = true }
+const openShelve = (row) => { current.value = row; shelveForm.value = {}; shelveDialog.value = true }
 const submitShelve = async () => { await api.post('/inventory/shelve', { batch_id: current.value.batch_id, ...shelveForm.value }); shelveDialog.value=false; load() }
-const openMove = (row) => { current.value = row; moveForm.value = { from_location_id: row.location_id, batch_id: row.batch_id, qty: Number(row.available_qty) }; moveDialog.value = true }
-const submitMove = async () => { await api.post('/inventory/move', moveForm.value); moveDialog.value=false; load() }
+const openMove = (row) => { current.value = row; moveForm.value = {}; moveDialog.value = true }
+const submitMove = async () => { await api.post('/inventory/move', { batch_id: current.value.batch_id, ...moveForm.value }); moveDialog.value=false; load() }
 const openLocations = () => { locDialog.value = true; loadLocs() }
 const addLoc = () => { locEditId.value=null; locForm.value={}; locEditDialog.value=true }
 const editLoc = (row) => { locEditId.value=row.id; locForm.value={...row}; locEditDialog.value=true }
 const saveLoc = async () => { await api.post('/inventory/locations', locForm.value); locEditDialog.value=false; loadLocs() }
-onMounted(async () => { const [p,i] = await Promise.all([api.get('/basic/projects'), api.get('/materials/internal')]); projects.value=p.data||[]; ims.value=i.data||[]; load(); loadLocs() })
+onMounted(async () => { const [p] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } })]); projects.value=p.data||[]; load(); loadLocs() })
 </script>

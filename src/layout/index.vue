@@ -13,7 +13,6 @@
           <el-menu-item index="/internal-materials">内部物料</el-menu-item>
           <el-menu-item index="/mappings">映射配置</el-menu-item>
           <el-menu-item index="/routes">工艺路线</el-menu-item>
-          <el-menu-item index="/templates">Excel模板配置</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="grp2">
           <template #title><el-icon><Box /></el-icon>仓储作业</template>

@@ -6,7 +6,8 @@
         <el-form-item label="统计维度">
           <el-select v-model="dims" multiple style="width:400px">
             <el-option label="项目" value="project" /><el-option label="甲方" value="customer" />
-            <el-option label="收货批次" value="batch" /><el-option label="内部物料" value="internal_material" />
+            <el-option label="收货批次" value="batch" /><el-option label="盘（生产批号）" value="spool" />
+            <el-option label="内部物料" value="internal_material" />
             <el-option label="月份" value="month" />
           </el-select>
         </el-form-item>
@@ -36,15 +37,18 @@
       </el-table>
     </el-card>
     <el-card style="margin-top:20px">
-      <template #header>批次追溯</template>
-      <el-select v-model="traceBatch" filterable placeholder="选择批次" style="width:300px" @change="trace">
-        <el-option v-for="b in batches" :key="b.id" :label="b.batch_no" :value="b.id" />
+      <template #header>盘追溯</template>
+      <el-select v-model="traceBatch" filterable placeholder="选择盘（生产批号）" style="width:320px" @change="trace">
+        <el-option v-for="b in batches" :key="b.id" :label="(b.spool_no || b.batch_no) + ' / ' + b.batch_no" :value="b.id" />
       </el-select>
       <div v-if="traceData" style="margin-top:15px">
-        <el-descriptions :column="2" border>
-          <el-descriptions-item label="批次号">{{ traceData.batch?.batch_no }}</el-descriptions-item>
-          <el-descriptions-item label="数量">{{ traceData.batch?.qty }}</el-descriptions-item>
+        <el-descriptions :column="3" border>
+          <el-descriptions-item label="生产批号（盘）">{{ traceData.batch?.spool_no || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="内部批次号">{{ traceData.batch?.batch_no }}</el-descriptions-item>
           <el-descriptions-item label="收货单">{{ traceData.receipt?.receipt_no }}</el-descriptions-item>
+          <el-descriptions-item label="到货长度(m)">{{ traceData.batch?.qty }}</el-descriptions-item>
+          <el-descriptions-item label="当前长度(m)">{{ traceData.batch?.current_length }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ traceData.batch?.status }}</el-descriptions-item>
           <el-descriptions-item label="质检记录">{{ traceData.inspections?.length || 0 }} 条</el-descriptions-item>
           <el-descriptions-item label="加工工单">{{ traceData.work_orders?.length || 0 }} 个</el-descriptions-item>
           <el-descriptions-item label="出库记录">{{ traceData.outbounds?.length || 0 }} 条</el-descriptions-item>
@@ -59,7 +63,7 @@ import api, { fmtTime } from '../api'
 const dims = ref(['project']), start = ref(null), end = ref(null), rows = ref([])
 const batches = ref([]), traceBatch = ref(null), traceData = ref(null)
 const loading = ref(false), exporting = ref(false)
-const dimMap = { project:'项目', customer:'甲方', batch:'批次', internal_material:'内部物料', month:'月份' }
+const dimMap = { project:'项目', customer:'甲方', batch:'批次', spool:'盘（生产批号）', internal_material:'内部物料', month:'月份' }
 const dimLabel = (d) => dimMap[d] || d
 const dimValue = (row, d) => {
   const found = Object.keys(row).find(k => k === d)

@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span>出库管理</span><el-button type="primary" size="small" @click="openCreate">新建出库单</el-button>
+          <span>出库管理（按盘）</span><el-button type="primary" size="small" @click="openCreate">新建出库单</el-button>
         </div>
       </template>
       <el-table :data="list" stripe>
@@ -21,9 +21,6 @@
         <el-table-column label="创建时间" width="170">
           <template #default="{ row }">{{ fmtTime(row.created_at) }}</template>
         </el-table-column>
-        <el-table-column label="修改时间" width="170">
-          <template #default="{ row }">{{ fmtTime(row.updated_at) }}</template>
-        </el-table-column>
         <el-table-column label="操作" width="320">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">明细</el-button>
@@ -35,33 +32,45 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="createDialog" title="新建出库单（自动跨批次混拣）" width="650px">
+    <el-dialog v-model="createDialog" title="新建出库单（按盘出库）" width="750px">
       <el-form :model="form" label-width="100px">
-        <el-form-item label="项目"><el-select v-model="form.project_id"><el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" /></el-select></el-form-item>
-        <el-form-item label="甲方"><el-select v-model="form.customer_id"><el-option v-for="c in customers" :key="c.id" :label="c.name" :value="c.id" /></el-select></el-form-item>
-        <el-form-item label="出库类型"><el-select v-model="form.type"><el-option label="分批" value="partial" /><el-option label="全量" value="full" /></el-select></el-form-item>
-        <el-form-item label="出库明细">
-          <div v-for="(it,i) in form.items" :key="i" style="display:flex;gap:8px;margin-bottom:8px">
-            <el-select v-model="it.internal_material_id" filterable placeholder="内部物料" style="width:260px"><el-option v-for="m in ims" :key="m.id" :label="m.code+' '+m.name" :value="m.id" /></el-select>
-            <el-input-number v-model="it.qty" :min="0" :precision="3" placeholder="数量" />
-            <el-button @click="form.items.splice(i,1)">删</el-button>
-          </div>
-          <el-button size="small" @click="form.items.push({internal_material_id:null,qty:1})">添加明细</el-button>
+        <el-form-item label="项目"><el-select v-model="form.project_id" @change="loadSpools"><el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" /></el-select></el-form-item>
+        <el-form-item label="甲方"><el-select v-model="form.customer_id" @change="loadSpools"><el-option v-for="c in customers" :key="c.id" :label="c.name" :value="c.id" /></el-select></el-form-item>
+        <el-form-item label="出库类型">
+          <el-radio-group v-model="form.type">
+            <el-radio value="partial">分批（指定盘）</el-radio>
+            <el-radio value="full">全量（该项目+甲方下全部在库盘）</el-radio>
+          </el-radio-group>
         </el-form-item>
+        <el-form-item label="出库盘" v-if="form.type==='partial'">
+          <el-alert type="info" :closable="false" show-icon style="margin-bottom:8px">
+            勾选要出库的盘。出库按整盘进行，不存在一盘仅出库一部分的场景。
+          </el-alert>
+          <el-table :data="spools" stripe size="small" max-height="300">
+            <el-table-column width="55">
+              <template #default="{ row }"><el-checkbox v-model="row.checked" /></template>
+            </el-table-column>
+            <el-table-column prop="spool_no" label="生产批号（盘）" />
+            <el-table-column prop="internal_material_name" label="内部物料" show-overflow-tooltip />
+            <el-table-column prop="available_qty" label="整盘长度(m)" width="120" />
+            <el-table-column prop="location_code" label="库位" width="100" />
+          </el-table>
+        </el-form-item>
+        <el-form-item label="备注"><el-input v-model="form.remark" style="width:300px" /></el-form-item>
       </el-form>
-      <template #footer><el-button @click="createDialog=false">取消</el-button><el-button type="primary" @click="submitCreate">确定（自动分配批次）</el-button></template>
+      <template #footer><el-button @click="createDialog=false">取消</el-button><el-button type="primary" @click="submitCreate">确定</el-button></template>
     </el-dialog>
 
-    <el-dialog v-model="detailDialog" title="出库明细（批次来源）" width="800px">
+    <el-dialog v-model="detailDialog" title="出库明细（按盘）" width="850px">
       <el-table :data="details" stripe>
-        <el-table-column prop="batch_id" label="来源批次ID" />
-        <el-table-column label="内部物料名称">
+        <el-table-column prop="spool_no" label="生产批号（盘）" width="180" />
+        <el-table-column label="内部物料" show-overflow-tooltip>
           <template #default="{ row }">{{ row.internal_material_name || ('#'+row.internal_material_id) }}</template>
         </el-table-column>
-        <el-table-column label="库位Code">
+        <el-table-column label="库位" width="120">
           <template #default="{ row }">{{ row.location_code || ('#'+row.location_id) }}</template>
         </el-table-column>
-        <el-table-column prop="qty" label="出库数量" />
+        <el-table-column prop="qty" label="出库长度(m)" width="130" />
       </el-table>
     </el-dialog>
   </div>
@@ -70,16 +79,28 @@
 import { ref, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import api, { fmtTime } from '../api'
-const list = ref([]), projects = ref([]), customers = ref([]), ims = ref([])
+const list = ref([]), projects = ref([]), customers = ref([]), spools = ref([])
 const projectName = (id) => projects.value.find(p => p.id === id)?.name || (id ? `#${id}` : '—')
 const customerName = (id) => customers.value.find(c => c.id === id)?.name || (id ? `#${id}` : '—')
 const statusLabel = (s) => ({ created: '已创建', picking: '拣选中', checked: '已复核', shipped: '已发运', withdrawn: '已撤回' }[s] || s)
 const statusTagType = (s) => ({ created: 'info', picking: 'info', checked: 'warning', shipped: 'success', withdrawn: 'danger' }[s] || 'info')
-const createDialog = ref(false), form = ref({ items:[] })
+const createDialog = ref(false), form = ref({})
 const detailDialog = ref(false), details = ref([])
 const load = async () => { const r = await api.get('/outbound/orders'); list.value = r.data || [] }
-const openCreate = () => { form.value = { project_id:null, customer_id:null, type:'partial', items:[] }; createDialog.value=true }
-const submitCreate = async () => { await api.post('/outbound/orders', form.value); createDialog.value=false; load() }
+const loadSpools = async () => {
+  if (!form.value.project_id || !form.value.customer_id) { spools.value = []; return }
+  const r = await api.get('/inventory', { params: { project_id: form.value.project_id, customer_id: form.value.customer_id } })
+  spools.value = (r.data || []).filter(s => s.spool_status === 'stored' && Number(s.available_qty) > 0 && Number(s.locked_qty) === 0)
+    .map(s => ({ ...s, checked: false }))
+}
+const openCreate = () => { form.value = { project_id:null, customer_id:null, type:'partial', remark:'' }; spools.value = []; createDialog.value=true }
+const submitCreate = async () => {
+  const items = form.value.type === 'partial'
+    ? spools.value.filter(s => s.checked).map(s => ({ batch_id: s.batch_id }))
+    : []
+  await api.post('/outbound/orders', { ...form.value, items })
+  createDialog.value=false; load()
+}
 const view = async (row) => { const r = await api.get(`/outbound/orders/${row.id}`); details.value = r.data.details || []; detailDialog.value=true }
 const check = async (row) => { await api.post(`/outbound/orders/${row.id}/check`); load() }
 const ship = async (row) => { await api.post(`/outbound/orders/${row.id}/ship`); load() }
@@ -91,7 +112,7 @@ const withdraw = async (row) => {
   } catch (e) { /* 用户取消或请求失败，响应拦截器已提示 */ }
 }
 onMounted(async () => {
-  const [p,c,i] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } }), api.get('/basic/customers'), api.get('/materials/internal')])
-  projects.value=p.data||[]; customers.value=c.data||[]; ims.value=i.data||[]; load()
+  const [p,c] = await Promise.all([api.get('/basic/projects', { params: { status: 1 } }), api.get('/basic/customers')])
+  projects.value=p.data||[]; customers.value=c.data||[]; load()
 })
 </script>

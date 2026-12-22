@@ -46,26 +46,27 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="detailDialog" title="清单明细" width="1000px">
+    <el-dialog v-model="detailDialog" title="清单明细（每行一盘）" width="1100px">
       <el-table :data="detailItems" stripe>
-        <el-table-column prop="item_no" label="明细标识" width="210" />
-        <el-table-column prop="raw_code" label="客户物料编码" />
-        <el-table-column prop="customer_material_id" label="客户物料ID" />
-        <el-table-column prop="qty" label="数量" />
-        <el-table-column prop="unit" label="单位" />
+        <el-table-column prop="spool_no" label="生产批号（盘）" width="180" />
+        <el-table-column prop="raw_code" label="物料编码" />
+        <el-table-column prop="material_desc" label="物料描述" show-overflow-tooltip />
+        <el-table-column prop="qty" label="长度(米)" width="110" />
+        <el-table-column prop="unit" label="单位" width="70" />
         <el-table-column label="预计到货" width="180"><template #default="{ row }">{{ fmtExpected(row.expected_date) }}</template></el-table-column>
-        <el-table-column label="匹配状态">
+        <el-table-column prop="item_no" label="明细标识" width="200" />
+        <el-table-column label="匹配状态" width="100">
           <template #default="{ row }">{{ matchText(row.status) }}</template>
         </el-table-column>
       </el-table>
     </el-dialog>
 
-    <el-dialog v-model="receiveDialog" title="收货录入" width="1000px">
+    <el-dialog v-model="receiveDialog" title="收货录入（每行一盘）" width="1000px">
       <el-table :data="receiveItems" stripe>
-        <el-table-column prop="item_no" label="明细标识" width="210" />
-        <el-table-column prop="raw_code" label="客户物料编码" />
-        <el-table-column prop="qty" label="清单数量" />
-        <el-table-column label="实收数量">
+        <el-table-column prop="spool_no" label="生产批号（盘）" width="180" />
+        <el-table-column prop="raw_code" label="物料编码" />
+        <el-table-column prop="qty" label="清单长度(米)" width="130" />
+        <el-table-column label="实收长度(米)" width="180">
           <template #default="{ row }"><el-input-number v-model="row.actual_qty" :min="0" :precision="3" size="small" /></template>
         </el-table-column>
       </el-table>
@@ -83,12 +84,13 @@
         <el-form-item label="甲方"><el-select v-model="createForm.customer_id"><el-option v-for="c in customers" :key="c.id" :label="c.name" :value="c.id" /></el-select></el-form-item>
         <el-form-item label="明细">
           <div v-for="(it,i) in createForm.items" :key="i" style="display:flex;gap:8px;margin-bottom:8px">
-            <el-select v-model="it.customer_material_id" filterable placeholder="客户物料" style="width:240px"><el-option v-for="m in cms" :key="m.id" :label="m.code+' '+m.name" :value="m.id" /></el-select>
+            <el-select v-model="it.customer_material_id" filterable placeholder="客户物料" style="width:220px"><el-option v-for="m in cms" :key="m.id" :label="m.code+' '+m.name" :value="m.id" /></el-select>
+            <el-input v-model="it.spool_no" placeholder="生产批号（盘）" style="width:170px" />
             <el-date-picker v-model="it.expected_date" type="datetime" placeholder="预计到货" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY/MM/DD HH:mm:ss" style="width:210px" />
-            <el-input-number v-model="it.qty" :min="0" :precision="3" placeholder="数量" />
+            <el-input-number v-model="it.qty" :min="0" :precision="3" placeholder="长度(米)" />
             <el-button @click="createForm.items.splice(i,1)">删</el-button>
           </div>
-          <el-button size="small" @click="createForm.items.push({customer_material_id:null, qty:1, expected_date:null})">添加明细</el-button>
+          <el-button size="small" @click="createForm.items.push({customer_material_id:null, spool_no:'', qty:1, expected_date:null})">添加明细</el-button>
         </el-form-item>
       </el-form>
       <template #footer><el-button @click="createDialog=false">取消</el-button><el-button type="primary" @click="submitCreate">确定</el-button></template>
