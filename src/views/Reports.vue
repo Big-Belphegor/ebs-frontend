@@ -13,13 +13,26 @@
         <el-form-item label="开始"><el-date-picker v-model="start" type="date" value-format="YYYY-MM-DD" /></el-form-item>
         <el-form-item label="结束"><el-date-picker v-model="end" type="date" value-format="YYYY-MM-DD" /></el-form-item>
         <el-form-item><el-button type="primary" @click="query">查询</el-button></el-form-item>
+        <el-form-item>
+          <el-button type="success" :loading="exporting" :disabled="!rows.length" @click="exportReport">导出Excel</el-button>
+        </el-form-item>
       </el-form>
-      <el-table :data="rows" stripe>
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom:12px">
+        数量统一按内部物料单位统计（收货量 = 收货数量 × 映射换算系数）；已撤回的出库单不计入出库数量。
+      </el-alert>
+      <el-table :data="rows" stripe v-loading="loading">
         <el-table-column v-for="d in dims" :key="d" :label="dimLabel(d)">
           <template #default="{row}">{{ dimValue(row, d) }}</template>
         </el-table-column>
         <el-table-column prop="receive_qty" label="收货数量" />
         <el-table-column prop="outbound_qty" label="出库数量" />
+        <el-table-column prop="loss_qty" label="损耗数量" />
+        <el-table-column label="最早收货时间" width="170">
+          <template #default="{ row }">{{ fmtTime(row.first_receive_date) }}</template>
+        </el-table-column>
+        <el-table-column label="最近收货时间" width="170">
+          <template #default="{ row }">{{ fmtTime(row.last_receive_date) }}</template>
+        </el-table-column>
       </el-table>
     </el-card>
     <el-card style="margin-top:20px">
@@ -41,22 +54,43 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import api from '../api'
+import { ref, onMounted } from 'vue'
+import api, { fmtTime } from '../api'
 const dims = ref(['project']), start = ref(null), end = ref(null), rows = ref([])
 const batches = ref([]), traceBatch = ref(null), traceData = ref(null)
+const loading = ref(false), exporting = ref(false)
 const dimMap = { project:'项目', customer:'甲方', batch:'批次', internal_material:'内部物料', month:'月份' }
 const dimLabel = (d) => dimMap[d] || d
 const dimValue = (row, d) => {
   const found = Object.keys(row).find(k => k === d)
   return found ? row[found] : '-'
 }
-const query = async () => {
+const buildParams = () => {
   const params = { dimensions: dims.value.join(',') }
   if (start.value) params.start = start.value
   if (end.value) params.end = end.value
-  const r = await api.get('/reports/multidim', { params })
-  rows.value = r.data?.rows || []
+  return params
+}
+const query = async () => {
+  loading.value = true
+  try {
+    const r = await api.get('/reports/multidim', { params: buildParams() })
+    rows.value = r.data?.rows || []
+  } finally { loading.value = false }
+}
+const exportReport = async () => {
+  exporting.value = true
+  try {
+    const blob = await api.get('/reports/multidim/export', { params: buildParams(), responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `多维统计_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } finally { exporting.value = false }
 }
 const trace = async () => { if (!traceBatch.value) return; const r = await api.get(`/reports/batch-trace/${traceBatch.value}`); traceData.value = r.data }
 onMounted(async () => { const r = await api.get('/inbound/batches'); batches.value = r.data || [] })

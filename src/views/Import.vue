@@ -21,13 +21,15 @@
         <el-table-column prop="total_rows" label="总行数" />
         <el-table-column prop="success_rows" label="成功行" />
         <el-table-column prop="error_log" label="错误日志" show-overflow-tooltip />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
       </el-table>
     </el-card>
   </div>
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const templates = ref([]), projects = ref([]), customers = ref([]), records = ref([])
 const form = ref({}), file = ref(null), loading = ref(false), result = ref(null)
 const onFile = (e) => { file.value = e.target.files[0] }

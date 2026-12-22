@@ -14,6 +14,8 @@
         <el-table-column prop="qty" label="投入" />
         <el-table-column prop="output_qty" label="产出" />
         <el-table-column prop="status" label="状态" />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
         <el-table-column label="操作" width="220">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">详情</el-button>
@@ -76,7 +78,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const list = ref([]), projects = ref([]), ims = ref([]), routes = ref([]), batches = ref([])
 const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const createDialog = ref(false), form = ref({ source_batch_ids:[] })

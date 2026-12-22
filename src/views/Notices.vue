@@ -22,6 +22,8 @@
         </el-table-column>
         <el-table-column prop="expected_date" label="预计到货" />
         <el-table-column prop="status" label="状态" />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">明细</el-button>
@@ -76,7 +78,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const list = ref([]), statusFilter = ref(null), detailDialog = ref(false), detailItems = ref([])
 const receiveDialog = ref(false), receiveItems = ref([]), receiveForm = ref({}), currentNotice = ref(null)
 const createDialog = ref(false), createForm = ref({items:[]}), projects = ref([]), customers = ref([]), cms = ref([])

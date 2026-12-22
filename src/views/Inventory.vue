@@ -21,6 +21,8 @@
         <el-table-column prop="qty" label="在库数量" />
         <el-table-column prop="available_qty" label="可用数量" />
         <el-table-column prop="locked_qty" label="锁定数量" />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
         <el-table-column label="操作" width="180">
           <template #default="{ row }">
             <el-button size="small" @click="openShelve(row)">上架</el-button>
@@ -71,7 +73,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const list = ref([]), projects = ref([]), locations = ref([]), ims = ref([]), filter = ref({})
 const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const locationName = (id) => locations.value.find(l => l.id === id)?.code || (id ? `#${id}` : '—')

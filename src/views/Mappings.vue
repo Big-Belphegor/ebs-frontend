@@ -16,6 +16,8 @@
         <el-table-column prop="coefficient" label="换算系数" />
         <el-table-column prop="mapping_type" label="映射类型" />
         <el-table-column prop="group_key" label="分组键(多对一)" />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
         <el-table-column label="操作" width="100">
           <template #default="{ row }"><el-button size="small" type="danger" @click="remove(row)">删除</el-button></template>
         </el-table-column>
@@ -35,7 +37,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const list = ref([]), cms = ref([]), ims = ref([]), dialog = ref(false), form = ref({})
 const customerMaterialName = (id) => cms.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')

@@ -31,4 +31,6 @@ api.interceptors.response.use(
   }
 )
 
+export const fmtTime = (v) => (v ? String(v).replace('T', ' ').slice(0, 19) : '—')
+
 export default api

@@ -17,6 +17,8 @@
         <el-table-column prop="name" label="名称" />
         <el-table-column prop="spec" label="规格" />
         <el-table-column prop="unit" label="单位" />
+        <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
+        <el-table-column label="修改时间" width="170"><template #default="{ row }">{{ fmtTime(row.updated_at) }}</template></el-table-column>
         <el-table-column label="操作" width="160">
           <template #default="{ row }">
             <el-button size="small" @click="openDialog(row)">编辑</el-button>
@@ -39,7 +41,7 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
-import api from '../api'
+import api, { fmtTime } from '../api'
 const list = ref([]), customers = ref([]), customerId = ref(null)
 const dialog = ref(false), editId = ref(null), form = ref({})
 const load = async () => {
