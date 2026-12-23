@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span>加工工单（原盘加工）</span><el-button type="primary" size="small" @click="openCreate">新建工单</el-button>
+          <span>加工工单（原盘加工）</span><el-button v-if="!readOnly" type="primary" size="small" @click="openCreate">新建工单</el-button>
         </div>
       </template>
       <el-table :data="list" stripe>
@@ -19,7 +19,7 @@
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">详情</el-button>
-            <el-button size="small" type="primary" v-if="row.status!=='done'" @click="openFinish(row)">完工</el-button>
+            <el-button size="small" type="primary" v-if="!readOnly && row.status!=='done'" @click="openFinish(row)">完工</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -71,7 +71,7 @@
         <el-table-column prop="batch_id" label="盘ID" width="90" />
         <el-table-column prop="qty_in" label="投入" width="100" /><el-table-column prop="qty_out" label="产出" width="100" />
       </el-table>
-      <div style="margin-top:10px" v-if="detail.status!=='done'">
+      <div style="margin-top:10px" v-if="!readOnly && detail.status!=='done'">
         <el-button size="small" @click="addStep">添加工序</el-button>
         <el-input v-model="stepForm.step_name" placeholder="工序名称" style="width:160px;margin-left:8px" />
         <el-input-number v-model="stepForm.seq" :min="1" placeholder="顺序" style="width:120px;margin-left:8px" />
@@ -101,8 +101,10 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api, { fmtTime } from '../api'
+import { isReadOnly } from '../utils/permission'
+const readOnly = computed(() => isReadOnly())
 const list = ref([]), projects = ref([]), ims = ref([]), routes = ref([]), spools = ref([])
 const internalMaterialName = (id) => ims.value.find(m => m.id === id)?.name || (id ? `#${id}` : '—')
 const createDialog = ref(false), form = ref({})

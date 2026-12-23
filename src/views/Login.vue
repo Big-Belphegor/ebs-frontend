@@ -15,6 +15,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
+import { homePath } from '../utils/permission'
 const router = useRouter()
 const form = ref({ username: '', password: '' })
 const loading = ref(false)
@@ -24,7 +25,7 @@ const login = async () => {
     const res = await api.post('/auth/login', form.value)
     localStorage.setItem('ebs_token', res.access_token)
     localStorage.setItem('ebs_user', JSON.stringify(res.user))
-    router.replace('/dashboard')
+    router.replace(homePath(res.user?.role))
   } catch {
     // 拦截器已提示错误，保持在当前登录页
   } finally { loading.value = false }

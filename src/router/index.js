@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Layout from '../layout/index.vue'
+import { canAccess, currentRole, homePath, VALID_ROLES } from '../utils/permission'
 
 const routes = [
   { path: '/login', name: 'Login', component: () => import('../views/Login.vue') },
@@ -30,8 +31,19 @@ const router = createRouter({ history: createWebHistory(), routes })
 
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('ebs_token')
-  if (to.path !== '/login' && !token) return next('/login')
-  if (to.path === '/login' && token) return next('/')
+  const role = currentRole()
+  if (to.path === '/login') {
+    if (token && VALID_ROLES.includes(role)) return next(homePath(role))
+    return next()
+  }
+  if (!token) return next('/login')
+  if (!VALID_ROLES.includes(role)) {
+    localStorage.removeItem('ebs_token')
+    localStorage.removeItem('ebs_user')
+    return next('/login')
+  }
+  const path = to.path.replace(/^\//, '')
+  if (!canAccess(path, role)) return next(homePath(role))
   next()
 })
 

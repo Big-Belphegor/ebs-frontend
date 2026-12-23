@@ -8,7 +8,7 @@
             <el-select v-model="statusFilter" placeholder="状态筛选" clearable style="width:150px;margin-right:10px" @change="load">
               <el-option label="待接收" value="pending" /><el-option label="部分收货" value="partial" /><el-option label="已收货" value="received" />
             </el-select>
-            <el-button type="primary" size="small" @click="openCreate">手工建单</el-button>
+            <el-button v-if="!readOnly" type="primary" size="small" @click="openCreate">手工建单</el-button>
           </div>
         </div>
       </template>
@@ -40,7 +40,7 @@
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">明细</el-button>
-            <el-button size="small" type="primary" v-if="!row.receive_date" @click="openReceive(row)">收货</el-button>
+            <el-button size="small" type="primary" v-if="!readOnly && !row.receive_date" @click="openReceive(row)">收货</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -98,9 +98,11 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import api, { fmtTime } from '../api'
+import { isReadOnly } from '../utils/permission'
+const readOnly = computed(() => isReadOnly())
 const list = ref([]), statusFilter = ref(null), detailDialog = ref(false), detailItems = ref([])
 const receiveDialog = ref(false), receiveItems = ref([]), receiveForm = ref({}), currentNotice = ref(null)
 const createDialog = ref(false), createForm = ref({items:[]}), projects = ref([]), customers = ref([]), cms = ref([])

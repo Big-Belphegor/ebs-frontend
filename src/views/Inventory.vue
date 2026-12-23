@@ -7,7 +7,7 @@
           <div>
             <el-select v-model="filter.project_id" placeholder="项目" clearable style="width:150px;margin-right:8px" @change="load"><el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" /></el-select>
             <el-input v-model="filter.spool_no" placeholder="生产批号" clearable style="width:160px;margin-right:8px" @change="load" />
-            <el-button size="small" @click="openLocations">库位管理</el-button>
+            <el-button v-if="!readOnly" size="small" @click="openLocations">库位管理</el-button>
           </div>
         </div>
       </template>
@@ -22,7 +22,7 @@
         <el-table-column label="状态" width="100">
           <template #default="{ row }"><el-tag size="small" :type="row.spool_status === 'processing' ? 'warning' : 'success'">{{ statusText(row.spool_status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="160">
+        <el-table-column v-if="!readOnly" label="操作" width="160">
           <template #default="{ row }">
             <el-button size="small" @click="openShelve(row)">上架</el-button>
             <el-button size="small" @click="openMove(row)">移库</el-button>
@@ -75,8 +75,10 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api from '../api'
+import { isReadOnly } from '../utils/permission'
+const readOnly = computed(() => isReadOnly())
 const list = ref([]), projects = ref([]), locations = ref([]), filter = ref({})
 const statusMap = { stored: '在库', processing: '加工中', shipped: '已出库' }
 const statusText = (s) => statusMap[s] || s || '—'

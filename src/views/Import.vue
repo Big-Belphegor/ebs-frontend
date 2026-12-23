@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-card>
+    <el-card v-if="!readOnly">
       <template #header>待接收清单 Excel 导入</template>
       <el-alert type="info" :closable="false" show-icon style="margin-bottom:15px">
         导入字段固定为：<b>物料编码、物料描述、生产批号、数量（米）、预计到货时间</b>。每行数据代表一盘物料，生产批号即该盘的唯一标识，重复的生产批号会被拦截。
@@ -30,8 +30,10 @@
   </div>
 </template>
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api, { fmtTime } from '../api'
+import { isReadOnly } from '../utils/permission'
+const readOnly = computed(() => isReadOnly())
 const projects = ref([]), customers = ref([]), records = ref([])
 const form = ref({}), file = ref(null), loading = ref(false), result = ref(null)
 const onFile = (e) => { file.value = e.target.files[0] }
