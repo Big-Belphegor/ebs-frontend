@@ -54,6 +54,9 @@
             <el-table-column prop="internal_material_name" label="内部物料" show-overflow-tooltip />
             <el-table-column prop="available_qty" label="整盘长度(m)" width="120" />
             <el-table-column prop="location_code" label="库位" width="100" />
+            <el-table-column label="加工进度" width="100">
+              <template #default="{ row }"><el-tag size="small" :type="progressTagType(row.process_progress)">{{ progressText(row.process_progress) }}</el-tag></template>
+            </el-table-column>
           </el-table>
         </el-form-item>
         <el-form-item label="备注"><el-input v-model="form.remark" style="width:300px" /></el-form-item>
@@ -86,6 +89,8 @@ const projectName = (id) => projects.value.find(p => p.id === id)?.name || (id ?
 const customerName = (id) => customers.value.find(c => c.id === id)?.name || (id ? `#${id}` : '—')
 const statusLabel = (s) => ({ created: '已创建', picking: '拣选中', checked: '已复核', shipped: '已发运', withdrawn: '已撤回' }[s] || s)
 const statusTagType = (s) => ({ created: 'info', picking: 'info', checked: 'warning', shipped: 'success', withdrawn: 'danger' }[s] || 'info')
+const progressText = (p) => ({ unprocessed: '未加工', processing: '加工中', done: '完成加工' }[p] || '—')
+const progressTagType = (p) => ({ unprocessed: 'info', processing: 'warning', done: 'success' }[p] || 'info')
 const createDialog = ref(false), form = ref({})
 const detailDialog = ref(false), details = ref([])
 const load = async () => { const r = await api.get('/outbound/orders'); list.value = r.data || [] }

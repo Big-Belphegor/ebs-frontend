@@ -22,6 +22,9 @@
         <el-table-column label="状态" width="100">
           <template #default="{ row }"><el-tag size="small" :type="row.spool_status === 'processing' ? 'warning' : 'success'">{{ statusText(row.spool_status) }}</el-tag></template>
         </el-table-column>
+        <el-table-column label="加工进度" width="110">
+          <template #default="{ row }"><el-tag size="small" :type="progressTagType(row.process_progress)">{{ progressText(row.process_progress) }}</el-tag></template>
+        </el-table-column>
         <el-table-column v-if="!readOnly" label="操作" width="160">
           <template #default="{ row }">
             <el-button size="small" @click="openShelve(row)">上架</el-button>
@@ -82,6 +85,8 @@ const readOnly = computed(() => isReadOnly())
 const list = ref([]), projects = ref([]), locations = ref([]), filter = ref({})
 const statusMap = { stored: '在库', processing: '加工中', shipped: '已出库' }
 const statusText = (s) => statusMap[s] || s || '—'
+const progressText = (p) => ({ unprocessed: '未加工', processing: '加工中', done: '完成加工' }[p] || '—')
+const progressTagType = (p) => ({ unprocessed: 'info', processing: 'warning', done: 'success' }[p] || 'info')
 const shelveDialog = ref(false), shelveForm = ref({}), current = ref(null)
 const moveDialog = ref(false), moveForm = ref({})
 const locDialog = ref(false), locEditDialog = ref(false), locForm = ref({}), locEditId = ref(null)
