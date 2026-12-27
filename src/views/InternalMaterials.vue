@@ -30,7 +30,9 @@
         <el-form-item label="类别"><el-input v-model="form.category" /></el-form-item>
         <el-form-item label="规格"><el-input v-model="form.spec" /></el-form-item>
         <el-form-item label="单位"><el-input v-model="form.unit" /></el-form-item>
-        <el-form-item label="报价基准价"><el-input-number v-model="form.price_base" :min="0" :precision="2" /></el-form-item>
+        <el-form-item label="报价基准价">
+          <el-input v-model="form.price_base" placeholder="请输入数字，不限小数位数" clearable />
+        </el-form-item>
       </el-form>
       <template #footer><el-button @click="dialog=false">取消</el-button><el-button type="primary" @click="save">确定</el-button></template>
     </el-dialog>
@@ -38,13 +40,28 @@
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import api, { fmtTime } from '../api'
 const list = ref([]), dialog = ref(false), editId = ref(null), form = ref({})
 const load = async () => { const r = await api.get('/materials/internal'); list.value = r.data || [] }
-const openDialog = (row) => { editId.value = row?.id || null; form.value = row ? {...row} : {}; dialog.value = true }
+const openDialog = (row) => {
+  editId.value = row?.id || null
+  form.value = row ? { ...row, price_base: row.price_base == null ? '' : String(row.price_base) } : { price_base: '' }
+  dialog.value = true
+}
 const save = async () => {
-  if (editId.value) await api.put(`/materials/internal/${editId.value}`, form.value)
-  else await api.post('/materials/internal', form.value)
+  const price = form.value.price_base
+  const payload = { ...form.value, price_base: null }
+  if (price !== '' && price !== null && price !== undefined) {
+    const text = String(price).trim()
+    if (!/^\d+(\.\d+)?$/.test(text)) {
+      ElMessage.error('报价基准价必须为不小于 0 的数字，可保留任意小数位')
+      return
+    }
+    payload.price_base = text
+  }
+  if (editId.value) await api.put(`/materials/internal/${editId.value}`, payload)
+  else await api.post('/materials/internal', payload)
   dialog.value=false; load()
 }
 const remove = async (row) => { await api.delete(`/materials/internal/${row.id}`); load() }

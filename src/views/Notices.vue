@@ -37,10 +37,11 @@
         </el-table-column>
         <el-table-column label="创建时间" width="170"><template #default="{ row }">{{ fmtTime(row.created_at) }}</template></el-table-column>
         <el-table-column label="到货时间" width="170"><template #default="{ row }">{{ fmtTime(row.receive_date) }}</template></el-table-column>
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="270">
           <template #default="{ row }">
             <el-button size="small" @click="view(row)">明细</el-button>
             <el-button size="small" type="primary" v-if="!readOnly && !row.receive_date" @click="openReceive(row)">收货</el-button>
+            <el-button size="small" type="danger" v-if="!readOnly && !row.receive_date" @click="cancel(row)">撤单</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -99,6 +100,7 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import api, { fmtTime } from '../api'
 import { isReadOnly } from '../utils/permission'
@@ -131,6 +133,16 @@ const submitReceive = async () => {
   const items = receiveItems.value.map(it => ({ notice_item_id: it.id, qty: it.actual_qty }))
   await api.post(`/inbound/notices/${currentNotice.value.id}/receive`, { items, ...receiveForm.value })
   receiveDialog.value = false; load()
+}
+const cancel = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      `确认撤单清单 ${row.notice_no}？该清单及明细将被物理删除，删除后可重新导入相同生产批号。`,
+      '撤单确认', { type: 'warning' }
+    )
+  } catch { return }
+  await api.post(`/inbound/notices/${row.id}/cancel`)
+  load()
 }
 const openCreate = () => { createForm.value = { project_id:null, customer_id:null, items:[] }; createDialog.value = true }
 const submitCreate = async () => { await api.post('/inbound/notices', createForm.value); createDialog.value=false; load() }

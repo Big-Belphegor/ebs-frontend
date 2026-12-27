@@ -4,9 +4,12 @@
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span>报价管理</span>
-          <el-select v-model="noticeId" placeholder="选择待接收清单生成报价" style="width:320px" @change="generate">
-            <el-option v-for="n in notices" :key="n.id" :label="n.notice_no+' (项目'+n.project_id+')'" :value="n.id" />
-          </el-select>
+          <div style="display:flex;align-items:center;gap:10px">
+            <el-button size="small" type="success" :loading="exporting" @click="exportItems()">导出每行报价明细</el-button>
+            <el-select v-model="noticeId" placeholder="选择待接收清单生成报价" style="width:320px" @change="generate">
+              <el-option v-for="n in notices" :key="n.id" :label="n.notice_no+' (项目'+n.project_id+')'" :value="n.id" />
+            </el-select>
+          </div>
         </div>
       </template>
       <el-table :data="list" stripe>
@@ -35,6 +38,10 @@
     </el-card>
 
     <el-dialog v-model="detailDialog" title="报价单明细" width="960px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span>每行报价明细</span>
+        <el-button size="small" type="success" :loading="exporting" @click="exportItems(current?.id)">导出本单明细</el-button>
+      </div>
       <el-table :data="items" stripe>
         <el-table-column prop="item_type" label="费用类型" />
         <el-table-column prop="description" label="描述" />
@@ -74,7 +81,7 @@
 import { ref, onMounted } from 'vue'
 import api, { fmtTime } from '../api'
 const list = ref([]), notices = ref([]), noticeId = ref(null)
-const detailDialog = ref(false), items = ref([]), current = ref(null)
+const detailDialog = ref(false), items = ref([]), current = ref(null), exporting = ref(false)
 const newItem = ref({ item_type:'', description:'', qty:1, unit_price:0 })
 const statusMap = { draft:'待确认', confirmed:'已报交', withdrawn:'撤回报价' }
 const statusText = (s) => statusMap[s] || s
@@ -102,5 +109,24 @@ const addItem = async () => {
   await refreshDetail()
 }
 const removeItem = async (row) => { await api.delete(`/quotations/${current.value.id}/items/${row.id}`); await refreshDetail() }
+const downloadBlob = async (url, filename) => {
+  const blob = await api.get(url, { responseType: 'blob' })
+  const objUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objUrl
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(objUrl)
+}
+const exportItems = async (qid) => {
+  exporting.value = true
+  try {
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    if (qid) await downloadBlob(`/quotations/${qid}/items/export`, `报价明细_${current.value?.quote_no || qid}_${stamp}.xlsx`)
+    else await downloadBlob('/quotations/items/export', `报价明细_${stamp}.xlsx`)
+  } finally { exporting.value = false }
+}
 onMounted(async () => { const r = await api.get('/inbound/notices'); notices.value = r.data || []; load() })
 </script>
